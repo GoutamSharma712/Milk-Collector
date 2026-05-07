@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiSend, todayIso } from "../api";
+import { RecordedByField } from "../components/RecordedByField";
 import { useI18n } from "../i18n/I18nContext";
+import { useSupplier } from "../supplier/SupplierContext";
 
 type FatKind = "advance" | "regular";
 
@@ -11,10 +13,12 @@ type Farmer = {
   phone: string | null;
   is_active: number;
   fat_rate_kind?: FatKind;
+  recorded_by?: string | null;
 };
 
 export function FarmersPage() {
   const { t, tp } = useI18n();
+  const { activeOperator } = useSupplier();
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -64,6 +68,7 @@ export function FarmersPage() {
         village,
         phone: phone.trim() || null,
         fat_rate_kind: createFatKind,
+        recorded_by: activeOperator,
       });
       setName("");
       setVillage("");
@@ -78,7 +83,10 @@ export function FarmersPage() {
   async function toggleActive(f: Farmer) {
     setErr(null);
     try {
-      await apiSend(`/api/farmers/${f.id}`, "PATCH", { is_active: !(f.is_active === 1) });
+      await apiSend(`/api/farmers/${f.id}`, "PATCH", {
+        is_active: !(f.is_active === 1),
+        recorded_by: activeOperator,
+      });
       await load();
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : t("errUpdateFailed"));
@@ -114,6 +122,7 @@ export function FarmersPage() {
     try {
       await apiSend(`/api/farmers/${f.id}`, "PATCH", {
         fat_rate_kind_segment: { kind: kindNext, effective_from: kindEffectiveFrom },
+        recorded_by: activeOperator,
       });
       setExpandKindId(null);
       await load();
@@ -130,24 +139,28 @@ export function FarmersPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <header>
-        <h1 className="font-display text-2xl md:text-3xl font-semibold">{t("farmersTitle")}</h1>
-        <p className="text-slate-600 mt-1 text-sm">{t("farmersSubtitle")}</p>
+        <h1 className="font-display text-xl md:text-2xl font-semibold leading-tight">{t("farmersTitle")}</h1>
+        <p className="text-slate-600 mt-0.5 text-sm leading-snug">{t("farmersSubtitle")}</p>
       </header>
 
       {err && (
-        <div className="rounded-xl bg-red-50 border border-red-100 text-red-800 px-4 py-3 text-sm">
+        <div className="rounded-lg bg-red-50 border border-red-100 text-red-800 px-3 py-2 text-sm">
           {err}
         </div>
       )}
 
+      <div className="rounded-xl bg-cream-dark/40 border border-slate-200/80 px-3 py-2 flex flex-wrap items-end gap-3">
+        <RecordedByField className="block text-sm min-w-[12rem] flex-1" />
+      </div>
+
       <form
         onSubmit={addFarmer}
-        className="rounded-2xl bg-white border border-slate-200/80 p-4 md:p-6 shadow-sm space-y-4"
+        className="rounded-xl bg-white border border-slate-200/80 p-3 md:p-4 shadow-sm space-y-3"
       >
-        <h2 className="font-display font-semibold text-slate-900">{t("farmersAddTitle")}</h2>
-        <div className="grid md:grid-cols-4 gap-3">
+        <h2 className="font-display font-semibold text-slate-900 text-base">{t("farmersAddTitle")}</h2>
+        <div className="grid md:grid-cols-4 gap-2 md:gap-3">
           <label className="block text-sm">
             <span className="text-slate-600">{t("name")}</span>
             <input
@@ -193,8 +206,8 @@ export function FarmersPage() {
         </button>
       </form>
 
-      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+      <div className="rounded-xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="p-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
           <h2 className="font-display font-semibold text-slate-900">{t("directory")}</h2>
           <input
             placeholder={t("searchPlaceholder")}
@@ -207,24 +220,24 @@ export function FarmersPage() {
           <table className="min-w-full text-sm">
             <thead className="bg-cream-dark/50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="sticky left-0 bg-cream-dark/50 px-4 py-3 font-medium">{t("name")}</th>
-                <th className="px-4 py-3 font-medium">{t("village")}</th>
-                <th className="px-4 py-3 font-medium hidden sm:table-cell">{t("phone")}</th>
-                <th className="px-4 py-3 font-medium">{t("farmersFatType")}</th>
-                <th className="px-4 py-3 font-medium">{t("status")}</th>
-                <th className="px-4 py-3 font-medium text-right">{t("actions")}</th>
+                <th className="sticky left-0 bg-cream-dark/50 px-3 py-2 font-medium text-[11px]">{t("name")}</th>
+                <th className="px-3 py-2 font-medium text-[11px]">{t("village")}</th>
+                <th className="px-3 py-2 font-medium hidden sm:table-cell text-[11px]">{t("phone")}</th>
+                <th className="px-3 py-2 font-medium text-[11px]">{t("farmersFatType")}</th>
+                <th className="px-3 py-2 font-medium text-[11px]">{t("status")}</th>
+                <th className="px-3 py-2 font-medium text-right text-[11px]">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-slate-500">
+                  <td colSpan={6} className="px-3 py-5 text-slate-500 text-sm">
                     {t("loading")}
                   </td>
                 </tr>
               ) : farmers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-slate-500">
+                  <td colSpan={6} className="px-3 py-5 text-slate-500 text-sm">
                     {t("farmersNoFarmers")}
                   </td>
                 </tr>
@@ -232,13 +245,18 @@ export function FarmersPage() {
                 farmers.flatMap((f) => {
                   const main = (
                     <tr key={f.id} className="hover:bg-cream/80">
-                      <td className="sticky left-0 bg-white px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
-                        {f.name}
+                      <td className="sticky left-0 bg-white px-3 py-2 text-sm font-medium text-slate-900 whitespace-nowrap">
+                        <div>{f.name}</div>
+                        {f.recorded_by ? (
+                          <div className="text-[11px] font-normal text-slate-500 mt-0.5">
+                            {t("supplierBy")}: {f.recorded_by}
+                          </div>
+                        ) : null}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{f.village}</td>
-                      <td className="px-4 py-3 text-slate-600 hidden sm:table-cell">{f.phone ?? "—"}</td>
-                      <td className="px-4 py-3 text-slate-700">{fatKindLabel(f.fat_rate_kind)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2 text-slate-600 text-sm">{f.village}</td>
+                      <td className="px-3 py-2 text-slate-600 hidden sm:table-cell text-sm">{f.phone ?? "—"}</td>
+                      <td className="px-3 py-2 text-slate-700 text-sm">{fatKindLabel(f.fat_rate_kind)}</td>
+                      <td className="px-3 py-2">
                         <span
                           className={
                             f.is_active === 1
@@ -249,7 +267,7 @@ export function FarmersPage() {
                           {f.is_active === 1 ? t("active") : t("inactive")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                      <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleKindPanel(f)}
@@ -277,8 +295,8 @@ export function FarmersPage() {
                   if (expandKindId !== f.id) return [main];
                   const panel = (
                     <tr key={`${f.id}-kind`} className="bg-slate-50">
-                      <td colSpan={6} className="px-4 py-4">
-                        <div className="flex flex-wrap gap-3 items-end max-w-3xl">
+                      <td colSpan={6} className="px-3 py-3">
+                        <div className="flex flex-wrap gap-2 items-end max-w-3xl">
                           <label className="text-xs text-slate-600 block">
                             {t("farmersKindFromDate")}
                             <input

@@ -23,6 +23,14 @@ function mutate(fn: (s: AppState) => void): void {
   saveState(s);
 }
 
+function pickRecorded(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const r = (body as { recorded_by?: unknown }).recorded_by;
+  if (typeof r !== "string") return null;
+  const t = r.trim();
+  return t.length ? t : null;
+}
+
 function resolveFarmerFatRateKind(
   s: AppState,
   farmerId: number,
@@ -167,7 +175,8 @@ function upsertShift(
   isoDate: string,
   shift: Shift,
   liters: number,
-  fat_reading: number
+  fat_reading: number,
+  recorded_by: string | null
 ): void {
   const idx = s.collections.findIndex(
     (c) =>
@@ -187,6 +196,7 @@ function upsertShift(
     row.liters = liters;
     row.fat_reading = fat_reading;
     row.updated_at = t;
+    row.recorded_by = recorded_by;
   } else {
     s.collections.push({
       id: nextId(s.collections),
@@ -197,6 +207,7 @@ function upsertShift(
       fat_reading,
       created_at: t,
       updated_at: t,
+      recorded_by,
     });
   }
 }
@@ -311,6 +322,7 @@ function mapBilledLine(
     settlement_end_date: ln.settlement_end_date,
     settlement_notes: ln.settlement_notes,
     settlement_created_at: ln.settlement_created_at,
+    settlement_recorded_by: s.settlements.find((x) => x.id === ln.settlement_id)?.recorded_by ?? null,
     farmer_id: ln.farmer_id,
     farmer_name: name,
     village,
@@ -327,6 +339,7 @@ function mapBilledLine(
       ln.paid_at != null ? paiseJson(paid_amount_paise) : null,
     payment_method: ln.payment_method,
     payment_note: ln.payment_note,
+    payment_recorded_by: ln.payment_recorded_by,
   };
 }
 
@@ -357,6 +370,7 @@ export function dispatchApiGet(pathWithQuery: string): unknown {
       rate_kind: x.rate_kind,
       note: x.note,
       created_at: x.created_at,
+      recorded_by: x.recorded_by,
       rupees_per_fat_point_per_liter: paiseJson(
         x.rupees_per_fat_point_per_liter_paise
       ),
@@ -386,6 +400,7 @@ export function dispatchApiGet(pathWithQuery: string): unknown {
           fat_reading: e.fat_reading,
           milk_amount:
             milk_amount_paise != null ? paiseJson(milk_amount_paise) : null,
+          recorded_by: e.recorded_by,
         };
       });
     return { date, shift, entries };
@@ -488,6 +503,34 @@ export function dispatchApiGet(pathWithQuery: string): unknown {
     return { start, end, lines };
   }
 
+  if (p === "/api/pashu-aahar") {
+    const farmerById = new Map(s.farmers.map((f) => [f.id, f]));
+    const rows = [...s.pashuAahar].sort((a, b) => {
+      const d = b.entry_date.localeCompare(a.entry_date);
+      if (d !== 0) return d;
+      return b.created_at.localeCompare(a.created_at);
+    });
+    const entries = rows.map((row) => {
+      const f = farmerById.get(row.farmer_id);
+      const due = Math.max(0, row.price_paise - row.paid_paise);
+      return {
+        id: row.id,
+        farmer_id: row.farmer_id,
+        farmer_name: f?.name ?? `#${row.farmer_id}`,
+        village: f?.village ?? "",
+        entry_date: row.entry_date,
+        pashu_aahar_name: row.pashu_aahar_name,
+        price: paiseJson(row.price_paise),
+        paid: paiseJson(row.paid_paise),
+        due: paiseJson(due),
+        remark: row.remark,
+        recorded_by: row.recorded_by,
+        created_at: row.created_at,
+      };
+    });
+    return { entries };
+  }
+
   throw new Error(`Unknown GET ${p}`);
 }
 
@@ -517,8 +560,10 @@ export function dispatchApiSend(
       village?: string;
       phone?: string | null;
       fat_rate_kind?: FatRateKind;
+      recorded_by?: string | null;
     };
     if (!b.name?.trim()) throw new Error("Validation error");
+    const recorded = pickRecorded(b);
     let newId = 0;
     mutate((s) => {
       const t = nowIso();
@@ -532,6 +577,7 @@ export function dispatchApiSend(
         is_active: 1,
         created_at: t,
         updated_at: t,
+        recorded_by: recorded,
       });
       const effectiveFrom = t.slice(0, 10);
       upsertFarmerFatRateKind(
@@ -553,11 +599,13 @@ export function dispatchApiSend(
         village: string;
         phone: string | null;
         is_active: boolean;
+        recorded_by: string | null;
         fat_rate_kind_segment: {
           kind: FatRateKind;
           effective_from: string;
         };
       }>;
+      const recorded = pickRecorded(patch);
       mutate((s) => {
         const row = s.farmers.find((f) => f.id === id);
         if (!row) throw new Error("Farmer not found");
@@ -567,6 +615,7 @@ export function dispatchApiSend(
         if (patch.is_active !== undefined)
           row.is_active = patch.is_active ? 1 : 0;
         row.updated_at = nowIso();
+        if (recorded) row.recorded_by = recorded;
         if (patch.fat_rate_kind_segment) {
           upsertFarmerFatRateKind(
             s,
@@ -587,6 +636,7 @@ export function dispatchApiSend(
         s.collections = s.collections.filter((c) => c.farmer_id !== id);
         s.ledgerEntries = s.ledgerEntries.filter((e) => e.farmer_id !== id);
         s.settlementLines = s.settlementLines.filter((l) => l.farmer_id !== id);
+        s.pashuAahar = s.pashuAahar.filter((x) => x.farmer_id !== id);
       });
       return { ok: true };
     }
@@ -599,8 +649,10 @@ export function dispatchApiSend(
       rupees_per_fat_point_per_liter: number;
       note?: string | null;
       rate_kind?: FatRateKind;
+      recorded_by?: string | null;
     };
     const rate_kind = b.rate_kind ?? "regular";
+    const recorded = pickRecorded(b);
     let newId = 0;
     mutate((s) => {
       assertNoOverlap(s, null, b.effective_from, b.effective_to ?? null, rate_kind);
@@ -616,6 +668,7 @@ export function dispatchApiSend(
         note: b.note ?? null,
         created_at: nowIso(),
         rate_kind,
+        recorded_by: recorded,
       });
     });
     return { id: newId };
@@ -625,15 +678,17 @@ export function dispatchApiSend(
     const b = body as {
       date: string;
       shift: Shift;
+      recorded_by?: string | null;
       entries: {
         farmer_id: number;
         liters: number;
         fat_reading: number;
       }[];
     };
+    const recorded = pickRecorded(b);
     mutate((s) => {
       for (const e of b.entries) {
-        upsertShift(s, e.farmer_id, b.date, b.shift, e.liters, e.fat_reading);
+        upsertShift(s, e.farmer_id, b.date, b.shift, e.liters, e.fat_reading, recorded);
       }
     });
     return { ok: true };
@@ -644,7 +699,9 @@ export function dispatchApiSend(
       start_date: string;
       end_date: string;
       notes?: string | null;
+      recorded_by?: string | null;
     };
+    const recorded = pickRecorded(b);
     let settlementId = 0;
     mutate((s) => {
       const lines = previewSettlementCore(s, b.start_date, b.end_date);
@@ -657,6 +714,7 @@ export function dispatchApiSend(
         end_date: b.end_date,
         notes: b.notes ?? null,
         created_at: t,
+        recorded_by: recorded,
       });
       for (const ln of lines) {
         if (ln.milk_amount_paise === 0 && ln.ledger_net_paise === 0) continue;
@@ -671,6 +729,7 @@ export function dispatchApiSend(
           paid_amount_paise: null,
           payment_method: null,
           payment_note: null,
+          payment_recorded_by: null,
         });
       }
     });
@@ -686,18 +745,37 @@ export function dispatchApiSend(
       paid_amount_rupees?: number;
       payment_method?: string | null;
       payment_note?: string | null;
+      recorded_by?: string | null;
     };
+    const payer = pickRecorded(b);
     mutate((s) => {
       const row = s.settlementLines.find(
         (x) => x.settlement_id === settlementId && x.farmer_id === farmerId
       );
       if (!row) throw new Error("Settlement line not found");
 
+      const fullyPaid = row.paid_at != null && remainderPaise(row) === 0;
+
       if (!b.paid) {
+        if (fullyPaid) {
+          throw new Error(
+            "Fully paid bills cannot be marked unpaid or edited."
+          );
+        }
         row.paid_at = null;
         row.paid_amount_paise = null;
         row.payment_method = null;
         row.payment_note = null;
+        row.payment_recorded_by = null;
+        return;
+      }
+
+      if (fullyPaid) {
+        const note =
+          b.payment_note != null && String(b.payment_note).trim() !== ""
+            ? String(b.payment_note).trim()
+            : null;
+        row.payment_note = note;
         return;
       }
 
@@ -716,10 +794,75 @@ export function dispatchApiSend(
       row.paid_at = nowIso();
       row.paid_amount_paise = paidPaise;
       row.payment_method = b.payment_method ?? null;
-      row.payment_note = b.payment_note ?? null;
+      row.payment_note =
+        b.payment_note != null && String(b.payment_note).trim() !== ""
+          ? String(b.payment_note).trim()
+          : null;
+      if (payer) row.payment_recorded_by = payer;
+    });
+    return { ok: true };
+  }
+
+  if (method === "POST" && p === "/api/pashu-aahar") {
+    const b = body as {
+      farmer_id: number;
+      entry_date: string;
+      pashu_aahar_name: string;
+      price_rupees: number;
+      payment_done_rupees?: number;
+      remark?: string | null;
+      recorded_by?: string | null;
+    };
+    const farmerId = Number(b.farmer_id);
+    if (!Number.isFinite(farmerId)) throw new Error("Farmer not found");
+    const name = String(b.pashu_aahar_name ?? "").trim();
+    if (!name) throw new Error("Pashu Aahar name is required");
+    if (!b.entry_date) throw new Error("Date is required");
+    const priceR = Number(b.price_rupees);
+    if (Number.isNaN(priceR) || priceR < 0) throw new Error("Enter a valid price");
+    let paidR = Number(b.payment_done_rupees ?? 0);
+    if (Number.isNaN(paidR) || paidR < 0) paidR = 0;
+    if (paidR > priceR) paidR = priceR;
+    const pricePaise = rupeesToPaise(priceR);
+    const paidPaise = rupeesToPaise(paidR);
+    const recorded = pickRecorded(b);
+    let newId = 0;
+    mutate((s) => {
+      const farmer = s.farmers.find((f) => f.id === farmerId);
+      if (!farmer) throw new Error("Farmer not found");
+      const t = nowIso();
+      const id = nextId(s.pashuAahar);
+      newId = id;
+      s.pashuAahar.push({
+        id,
+        farmer_id: farmerId,
+        entry_date: b.entry_date,
+        pashu_aahar_name: name,
+        price_paise: pricePaise,
+        paid_paise: paidPaise,
+        remark:
+          b.remark != null && String(b.remark).trim() !== ""
+            ? String(b.remark).trim()
+            : null,
+        created_at: t,
+        updated_at: t,
+        recorded_by: recorded,
+      });
+    });
+    return { id: newId };
+  }
+
+  const paDelete = p.match(/^\/api\/pashu-aahar\/(\d+)$/);
+  if (paDelete && method === "DELETE") {
+    const id = Number(paDelete[1]);
+    mutate((s) => {
+      const idx = s.pashuAahar.findIndex((x) => x.id === id);
+      if (idx < 0) throw new Error("Entry not found");
+      s.pashuAahar.splice(idx, 1);
     });
     return { ok: true };
   }
 
   throw new Error(`Unsupported ${method} ${p}`);
 }
+

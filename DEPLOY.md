@@ -11,20 +11,20 @@ npm install
 npm run build
 ```
 
-Upload the contents of **`client/dist`** to any static host.
+Upload the contents of **`dist`** to any static host.
 
 ## Vercel
 
 1. Import the repo.
-2. Set **Root Directory** to **`client`**.
-3. Framework: **Vite** (auto-detected).
+2. Leave **Root Directory** empty (repo root).
+3. Framework: **Vite** (auto-detected), or rely on the included **`vercel.json`**.
 4. Deploy — no environment variables required.
 
-The included **`client/vercel.json`** adds SPA fallback so React Router routes work on refresh.
+The included **`vercel.json`** adds SPA fallback so React Router routes work on refresh.
 
 ## Netlify / GitHub Pages / Cloudflare Pages
 
-Point the site root at **`client/dist`** after `npm run build`, and configure **SPA fallback** to `index.html` (same idea as Vercel rewrites).
+Point the site root at **`dist`** after `npm run build`, and configure **SPA fallback** to `index.html` (same idea as Vercel rewrites).
 
 ## Note for testers
 

@@ -7,7 +7,7 @@
     @apply scroll-smooth;
   }
   body {
-    @apply min-h-dvh w-full;
+    @apply min-h-dvh w-full text-sm text-slate-900 antialiased leading-snug;
   }
   #root {
     @apply min-h-dvh w-full;

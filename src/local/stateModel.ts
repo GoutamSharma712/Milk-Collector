@@ -9,6 +9,8 @@ export type FarmerRow = {
   is_active: number;
   created_at: string;
   updated_at: string;
+  /** Last user who created or updated this farmer (from supplier / sub-admin list). */
+  recorded_by: string | null;
 };
 
 export type FarmerFatKindSeg = {
@@ -26,6 +28,7 @@ export type FatRateRuleRow = {
   note: string | null;
   created_at: string;
   rate_kind: FatRateKind;
+  recorded_by: string | null;
 };
 
 export type CollectionRow = {
@@ -37,6 +40,7 @@ export type CollectionRow = {
   fat_reading: number;
   created_at: string;
   updated_at: string;
+  recorded_by: string | null;
 };
 
 export type LedgerKind = "advance" | "borrow" | "adjustment";
@@ -58,6 +62,7 @@ export type SettlementRow = {
   end_date: string;
   notes: string | null;
   created_at: string;
+  recorded_by: string | null;
 };
 
 export type SettlementLineRow = {
@@ -71,6 +76,21 @@ export type SettlementLineRow = {
   paid_amount_paise: number | null;
   payment_method: string | null;
   payment_note: string | null;
+  payment_recorded_by: string | null;
+};
+
+/** Livestock feed (Pashu Aahar) sale / supply line per farmer. */
+export type PashuAaharRow = {
+  id: number;
+  farmer_id: number;
+  entry_date: string;
+  pashu_aahar_name: string;
+  price_paise: number;
+  paid_paise: number;
+  remark: string | null;
+  created_at: string;
+  updated_at: string;
+  recorded_by: string | null;
 };
 
 export type AppState = {
@@ -81,6 +101,7 @@ export type AppState = {
   ledgerEntries: LedgerRow[];
   settlements: SettlementRow[];
   settlementLines: SettlementLineRow[];
+  pashuAahar: PashuAaharRow[];
 };
 
 const STORAGE_KEY = "milk-collector-local-v1";
@@ -98,6 +119,7 @@ export function emptyState(): AppState {
     ledgerEntries: [],
     settlements: [],
     settlementLines: [],
+    pashuAahar: [],
   };
 }
 
@@ -115,13 +137,43 @@ export function loadState(): AppState {
     const merged: AppState = {
       ...emptyState(),
       ...parsed,
-      farmers: parsed.farmers ?? [],
+      farmers: (parsed.farmers ?? []).map((f) => ({
+        ...f,
+        recorded_by: (f as FarmerRow).recorded_by ?? null,
+      })),
       farmerFatKind: parsed.farmerFatKind ?? [],
-      fatRateRules: parsed.fatRateRules ?? [],
-      collections: parsed.collections ?? [],
+      fatRateRules: (parsed.fatRateRules ?? []).map((r) => ({
+        ...r,
+        recorded_by: (r as FatRateRuleRow).recorded_by ?? null,
+      })),
+      collections: (parsed.collections ?? []).map((c) => ({
+        ...c,
+        recorded_by: (c as CollectionRow).recorded_by ?? null,
+      })),
       ledgerEntries: parsed.ledgerEntries ?? [],
-      settlements: parsed.settlements ?? [],
-      settlementLines: parsed.settlementLines ?? [],
+      settlements: (parsed.settlements ?? []).map((x) => ({
+        ...x,
+        recorded_by: (x as SettlementRow).recorded_by ?? null,
+      })),
+      settlementLines: (parsed.settlementLines ?? []).map((ln) => ({
+        ...ln,
+        payment_recorded_by: (ln as SettlementLineRow).payment_recorded_by ?? null,
+      })),
+      pashuAahar: (parsed.pashuAahar ?? []).map((row) => {
+        const r = row as Partial<PashuAaharRow>;
+        return {
+          id: Number(r.id),
+          farmer_id: Number(r.farmer_id),
+          entry_date: String(r.entry_date ?? ""),
+          pashu_aahar_name: String(r.pashu_aahar_name ?? ""),
+          price_paise: Number(r.price_paise ?? 0),
+          paid_paise: Number(r.paid_paise ?? 0),
+          remark: r.remark ?? null,
+          created_at: String(r.created_at ?? ""),
+          updated_at: String(r.updated_at ?? ""),
+          recorded_by: r.recorded_by ?? null,
+        };
+      }),
     };
     return seedDefaults(merged);
   } catch {
@@ -147,6 +199,7 @@ function seedDefaults(s: AppState): AppState {
       note: "Default regular (local demo)",
       created_at: t,
       rate_kind: "regular",
+      recorded_by: null,
     },
     {
       id: 2,
@@ -156,6 +209,7 @@ function seedDefaults(s: AppState): AppState {
       note: "Default advance (local demo)",
       created_at: t,
       rate_kind: "advance",
+      recorded_by: null,
     }
   );
   saveState(s);

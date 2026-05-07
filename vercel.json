@@ -1,6 +1,6 @@
 {
   "buildCommand": "yarn build",
-  "outputDirectory": "client/dist",
+  "outputDirectory": "dist",
   "installCommand": "yarn install",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

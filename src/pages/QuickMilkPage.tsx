@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGet, apiSend, formatInr, todayIso } from "../api";
+import { RecordedByField } from "../components/RecordedByField";
 import { useI18n } from "../i18n/I18nContext";
+import { useSupplier } from "../supplier/SupplierContext";
 
 type Farmer = {
   id: number;
@@ -13,6 +15,7 @@ type ShiftEntry = {
   liters: number;
   fat_reading: number;
   milk_amount?: { rupees: number; paise: number } | null;
+  recorded_by?: string | null;
 };
 type RateRes = {
   date: string;
@@ -30,6 +33,7 @@ function calcPaise(liters: number, fat: number, ratePaise: number): number {
 
 export function QuickMilkPage() {
   const { t, tp } = useI18n();
+  const { activeOperator } = useSupplier();
   const [date, setDate] = useState(todayIso);
   const [shift, setShift] = useState<"morning" | "evening">("morning");
   const [farmers, setFarmers] = useState<Farmer[]>([]);
@@ -175,6 +179,7 @@ export function QuickMilkPage() {
       await apiSend("/api/collections/shift", "PUT", {
         date,
         shift,
+        recorded_by: activeOperator,
         entries: [{ farmer_id: Number(farmerId), liters: litersNum, fat_reading: fatNum }],
       });
       await refreshShiftEntries();
@@ -198,6 +203,7 @@ export function QuickMilkPage() {
       await apiSend("/api/collections/shift", "PUT", {
         date,
         shift,
+        recorded_by: activeOperator,
         entries: [{ farmer_id: Number(farmerId), liters: 0, fat_reading: 0 }],
       });
       await refreshShiftEntries();
@@ -232,24 +238,27 @@ export function QuickMilkPage() {
   }, [shiftEntries, farmerById]);
 
   return (
-    <div className="w-full space-y-10">
-      <header className="w-full border-b border-slate-200/80 pb-6">
-        <h1 className="font-display text-2xl md:text-3xl font-semibold">{t("quickMilkTitle")}</h1>
-        <p className="text-slate-600 mt-2 text-sm md:text-base">{t("quickMilkIntro")}</p>
+    <div className="w-full space-y-5">
+      <header className="w-full border-b border-slate-200/80 pb-3">
+        <h1 className="font-display text-xl md:text-2xl font-semibold leading-tight">{t("quickMilkTitle")}</h1>
+        <p className="text-slate-600 mt-1 text-sm leading-snug">{t("quickMilkIntro")}</p>
       </header>
 
       {/* Full-width form band */}
-      <div className="w-full rounded-2xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-100 bg-cream-dark/30 px-4 py-3 md:px-8">
-          <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-600">
+      <div className="w-full rounded-xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="border-b border-slate-100 bg-cream-dark/30 px-3 py-2 md:px-5">
+          <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-600">
             {t("quickMilkNewEntry")}
           </h2>
         </div>
 
-        <div className="p-4 md:p-6 lg:p-10">
+        <div className="p-3 md:p-5 lg:p-6">
           {/* Single full-width column — no side column so the form uses the whole content area */}
-          <div className="w-full max-w-none space-y-5 md:space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 md:gap-8 w-full lg:items-end">
+          <div className="w-full max-w-none space-y-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <RecordedByField className="block text-sm min-w-[12rem]" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 md:gap-5 w-full lg:items-end">
               <label className="block text-sm text-slate-600 min-w-0 lg:col-span-1">
                 {t("date")}
                 <input
@@ -267,7 +276,7 @@ export function QuickMilkPage() {
                       key={s}
                       type="button"
                       onClick={() => setShift(s)}
-                      className={`flex-1 sm:flex-none px-6 py-2.5 rounded-md text-sm font-medium ${
+                      className={`flex-1 sm:flex-none px-4 py-2 rounded-md text-sm font-medium ${
                         shift === s ? "bg-dairy text-white shadow-sm" : "text-slate-600 hover:bg-cream"
                       }`}
                     >
@@ -297,7 +306,7 @@ export function QuickMilkPage() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 w-full">
               <label className="block text-sm text-slate-600 min-w-0">
                 {t("quickMilkMilkLiters")}
                 <input
@@ -325,11 +334,11 @@ export function QuickMilkPage() {
             </div>
 
             {/* Full-width amount strip */}
-            <div className="w-full rounded-xl bg-dairy/10 border border-dairy/20 px-4 py-5 md:px-8 md:py-6">
-              <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 w-full">
+            <div className="w-full rounded-lg bg-dairy/10 border border-dairy/20 px-3 py-4 md:px-5 md:py-4">
+              <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 w-full">
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-dairy/80 font-semibold">{t("quickMilkThisEntry")}</div>
-                  <div className="font-display text-3xl md:text-4xl font-semibold text-dairy mt-1 tabular-nums">
+                  <div className="text-[11px] uppercase tracking-wide text-dairy/80 font-semibold">{t("quickMilkThisEntry")}</div>
+                  <div className="font-display text-2xl md:text-3xl font-semibold text-dairy mt-0.5 tabular-nums">
                     {!farmerId || !rate || rateErr
                       ? "—"
                       : formatInr({ rupees: linePaise / 100 })}
@@ -337,7 +346,7 @@ export function QuickMilkPage() {
                 </div>
                 <div className="lg:max-w-xl lg:text-right">
                   {rate && !rateErr && farmerId && (
-                    <p className="text-sm text-slate-600 leading-relaxed">
+                    <p className="text-sm text-slate-600 leading-snug">
                       {tp("quickMilkRateLine", {
                         kind: t(rate.fat_rate_kind),
                         rate: formatInr(rate.rupees_per_fat_point_per_liter),
@@ -352,12 +361,12 @@ export function QuickMilkPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 w-full">
+            <div className="flex flex-wrap gap-2 w-full">
               <button
                 type="button"
                 disabled={saving || !farmerId || !!rateErr || !rate}
                 onClick={() => void save()}
-                className="rounded-lg bg-dairy text-white px-6 py-2.5 text-sm font-semibold hover:bg-dairy-light disabled:opacity-40"
+                className="rounded-lg bg-dairy text-white px-4 py-2 text-sm font-semibold hover:bg-dairy-light disabled:opacity-40"
               >
                 {saving ? t("saving") : t("quickMilkSaveEntry")}
               </button>
@@ -365,7 +374,7 @@ export function QuickMilkPage() {
                 type="button"
                 disabled={saving || !farmerId}
                 onClick={() => void clearCurrentEntry()}
-                className="rounded-lg border border-slate-200 px-6 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
               >
                 {t("quickMilkRemoveRow")}
               </button>
@@ -384,45 +393,49 @@ export function QuickMilkPage() {
       </div>
 
       {/* Full-width list below the form */}
-      <section className="w-full rounded-2xl bg-white border border-slate-200/80 shadow-sm overflow-hidden scroll-mt-6">
-        <div className="px-4 md:px-8 py-4 border-b border-slate-100 bg-cream-dark/20 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+      <section className="w-full rounded-xl bg-white border border-slate-200/80 shadow-sm overflow-hidden scroll-mt-4">
+        <div className="px-3 md:px-5 py-3 border-b border-slate-100 bg-cream-dark/20 flex flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
           <div>
-            <h2 className="font-display font-semibold text-lg text-slate-900">{t("quickMilkSavedTitle")}</h2>
+            <h2 className="font-display font-semibold text-base text-slate-900">{t("quickMilkSavedTitle")}</h2>
             <p className="text-xs text-slate-500 mt-0.5">{t("quickMilkSavedHint")}</p>
           </div>
           {loadingEntries && <span className="text-xs text-slate-500">{t("refreshing")}</span>}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-cream-dark/70 text-left text-xs uppercase text-slate-600">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="bg-cream-dark/70 text-left text-[11px] uppercase text-slate-600">
               <tr>
-                <th className="px-4 md:px-8 py-3 font-semibold">{t("farmer")}</th>
-                <th className="px-4 py-3 font-semibold text-right">{t("liters")}</th>
-                <th className="px-4 py-3 font-semibold text-right">{t("fat")}</th>
-                <th className="px-4 md:px-8 py-3 font-semibold text-right">{t("amount")}</th>
-                <th className="px-4 md:px-8 py-3 font-semibold text-right">{t("actions")}</th>
+                <th className="px-3 md:px-5 py-2 font-semibold">{t("farmer")}</th>
+                <th className="px-3 py-2 font-semibold text-right">{t("liters")}</th>
+                <th className="px-3 py-2 font-semibold text-right">{t("fat")}</th>
+                <th className="px-3 md:px-5 py-2 font-semibold text-right">{t("amount")}</th>
+                <th className="px-3 md:px-5 py-2 font-semibold hidden sm:table-cell">{t("supplierRecordedBy")}</th>
+                <th className="px-3 md:px-5 py-2 font-semibold text-right">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {listRows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 md:px-8 py-12 text-center text-slate-500">
+                  <td colSpan={6} className="px-3 md:px-5 py-8 text-center text-slate-500 text-sm">
                     {t("quickMilkNoEntries")}
                   </td>
                 </tr>
               ) : (
                 listRows.map((row) => (
                   <tr key={row.farmer_id} className="hover:bg-cream/40">
-                    <td className="px-4 md:px-8 py-3">
-                      <div className="font-medium text-slate-900">{row.name}</div>
-                      <div className="text-xs text-slate-500">{row.village}</div>
+                    <td className="px-3 md:px-5 py-2">
+                      <div className="font-medium text-slate-900 text-sm">{row.name}</div>
+                      <div className="text-[11px] text-slate-500">{row.village}</div>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.liters}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.fat_reading}</td>
-                    <td className="px-4 md:px-8 py-3 text-right tabular-nums font-medium text-dairy">
+                    <td className="px-3 py-2 text-right tabular-nums text-sm">{row.liters}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-sm">{row.fat_reading}</td>
+                    <td className="px-3 md:px-5 py-2 text-right tabular-nums font-medium text-dairy text-sm">
                       {row.milk_amount ? formatInr(row.milk_amount) : "—"}
                     </td>
-                    <td className="px-4 md:px-8 py-3 text-right whitespace-nowrap">
+                    <td className="px-3 md:px-5 py-2 text-sm text-slate-600 hidden sm:table-cell">
+                      {row.recorded_by ?? "—"}
+                    </td>
+                    <td className="px-3 md:px-5 py-2 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() =>
