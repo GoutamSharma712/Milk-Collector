@@ -1,4 +1,4 @@
-# Deploying the Milk Collector demo (static only)
+# Deploying Dairy Hisab (static only)
 
 This project is a **single-page app**. All data lives in the browser **`localStorage`** (key `milk-collector-local-v1`). There is **no API server**.
 

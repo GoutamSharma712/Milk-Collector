@@ -1,2 +1,3 @@
-# Milk-Collector
-Milk Collector App for Demo 
+# Dairy Hisab
+
+Simple app for milk collection, farmer records, fat rates, and settlements (hisab).

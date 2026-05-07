@@ -852,15 +852,59 @@ export function dispatchApiSend(
     return { id: newId };
   }
 
-  const paDelete = p.match(/^\/api\/pashu-aahar\/(\d+)$/);
-  if (paDelete && method === "DELETE") {
-    const id = Number(paDelete[1]);
-    mutate((s) => {
-      const idx = s.pashuAahar.findIndex((x) => x.id === id);
-      if (idx < 0) throw new Error("Entry not found");
-      s.pashuAahar.splice(idx, 1);
-    });
-    return { ok: true };
+  const paItem = p.match(/^\/api\/pashu-aahar\/(\d+)$/);
+  if (paItem) {
+    const id = Number(paItem[1]);
+    if (method === "PATCH") {
+      const b = body as {
+        farmer_id: number;
+        entry_date: string;
+        pashu_aahar_name: string;
+        price_rupees: number;
+        payment_done_rupees?: number;
+        remark?: string | null;
+        recorded_by?: string | null;
+      };
+      const farmerId = Number(b.farmer_id);
+      if (!Number.isFinite(farmerId)) throw new Error("Farmer not found");
+      const name = String(b.pashu_aahar_name ?? "").trim();
+      if (!name) throw new Error("Pashu Aahar name is required");
+      if (!b.entry_date) throw new Error("Date is required");
+      const priceR = Number(b.price_rupees);
+      if (Number.isNaN(priceR) || priceR < 0) throw new Error("Enter a valid price");
+      let paidR = Number(b.payment_done_rupees ?? 0);
+      if (Number.isNaN(paidR) || paidR < 0) paidR = 0;
+      if (paidR > priceR) paidR = priceR;
+      const pricePaise = rupeesToPaise(priceR);
+      const paidPaise = rupeesToPaise(paidR);
+      const recorded = pickRecorded(b);
+      mutate((s) => {
+        const row = s.pashuAahar.find((x) => x.id === id);
+        if (!row) throw new Error("Entry not found");
+        const farmer = s.farmers.find((f) => f.id === farmerId);
+        if (!farmer) throw new Error("Farmer not found");
+        row.farmer_id = farmerId;
+        row.entry_date = b.entry_date;
+        row.pashu_aahar_name = name;
+        row.price_paise = pricePaise;
+        row.paid_paise = paidPaise;
+        row.remark =
+          b.remark != null && String(b.remark).trim() !== ""
+            ? String(b.remark).trim()
+            : null;
+        row.updated_at = nowIso();
+        if (recorded) row.recorded_by = recorded;
+      });
+      return { ok: true };
+    }
+    if (method === "DELETE") {
+      mutate((s) => {
+        const idx = s.pashuAahar.findIndex((x) => x.id === id);
+        if (idx < 0) throw new Error("Entry not found");
+        s.pashuAahar.splice(idx, 1);
+      });
+      return { ok: true };
+    }
   }
 
   throw new Error(`Unsupported ${method} ${p}`);

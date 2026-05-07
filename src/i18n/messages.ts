@@ -4,8 +4,8 @@ export type Lang = "en" | "hi";
 
 const en = {
   // Shell / nav
-  brandTitle: "Milk Collector",
-  brandSubtitle: "Simple demo",
+  brandTitle: "Dairy Hisab",
+  brandSubtitle: "Milk · farmers · payments",
   navHome: "Home",
   navQuickMilk: "Quick milk",
   navFarmers: "Farmers",
@@ -155,6 +155,7 @@ const en = {
   supplierDaysSuffix: "days",
   supplierBillHint:
     "Suggested length for a new bill period (e.g. 7, 10, 15, 30). Used when opening Payments → New bill.",
+  supplierErrBillDays: "Enter a number of days between 1 and 120.",
   supplierSave: "Save supplier settings",
   supplierSaved: "Settings saved.",
   supplierRecordedBy: "Recorded by",
@@ -179,6 +180,8 @@ const en = {
   paEmpty: "No entries yet. Use the form above.",
   paDeleted: "Entry removed.",
   paConfirmDelete: "Remove this Pashu Aahar entry?",
+  paEditEntry: "Edit entry",
+  paUpdated: "Entry updated.",
   paErrFarmer: "Select a farmer.",
   paErrPrice: "Enter a valid price.",
 
@@ -314,8 +317,8 @@ export type MessageKey = keyof typeof en;
 export const messagesEn: Record<MessageKey, string> = en;
 
 export const messagesHi: Record<MessageKey, string> = {
-  brandTitle: "दूध संग्रह",
-  brandSubtitle: "सरल डेमो",
+  brandTitle: "डेयरी हिसाब",
+  brandSubtitle: "दूध · किसान · भुगतान",
   navHome: "होम",
   navQuickMilk: "त्वरित दूध",
   navFarmers: "किसान",
@@ -462,6 +465,7 @@ export const messagesHi: Record<MessageKey, string> = {
   supplierDaysSuffix: "दिन",
   supplierBillHint:
     "नए बिल की सुझाई अवधि (जैसे ७, १०, १५, ३०)। भुगतान → नया बिल में उपयोग।",
+  supplierErrBillDays: "१ से १२० के बीच दिनों की संख्या डालें।",
   supplierSave: "सेटिंग सेव करें",
   supplierSaved: "सेटिंग सेव हो गईं।",
   supplierRecordedBy: "द्वारा दर्ज",
@@ -486,6 +490,8 @@ export const messagesHi: Record<MessageKey, string> = {
   paEmpty: "अभी कोई नहीं। ऊपर फ़ॉर्म भरें।",
   paDeleted: "हटा दिया गया।",
   paConfirmDelete: "यह पशु आहार पंक्ति हटाएँ?",
+  paEditEntry: "एंट्री संशोधन",
+  paUpdated: "अपडेट हो गया।",
   paErrFarmer: "किसान चुनें।",
   paErrPrice: "सही कीमत डालें।",
 
