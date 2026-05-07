@@ -6,7 +6,8 @@ import type { Lang } from "../i18n/messages";
 
 export function AppShell() {
   const { lang, setLang, t } = useI18n();
-  const { brandLabel } = useSupplier();
+  const { settings } = useSupplier();
+  const dairyName = settings.dairyName.trim();
 
   const links: {
     to: string;
@@ -52,13 +53,25 @@ export function AppShell() {
       <aside className="md:w-44 shrink-0 border-b md:border-b-0 md:border-r border-slate-200/80 bg-white/80 backdrop-blur md:min-h-dvh sticky top-0 z-20 flex flex-col">
         <div className="p-3 md:p-4 flex flex-col gap-2">
           <div className="flex items-start flex-col gap-1.5">
-            <div className="min-w-0">
+            <div className="min-w-0 w-full">
               <Link
                 to="/"
-                className="font-display text-base font-semibold text-dairy leading-tight hover:underline block"
+                className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-dairy/40 focus-visible:ring-offset-2"
               >
-                {brandLabel(t("brandTitle"))}
+                <img
+                  src="/brand/dairy-hisab-logo.png"
+                  alt={t("brandTitle")}
+                  className="w-full max-w-[4rem] h-auto aspect-square object-contain object-left"
+                  width={60}
+                  height={60}
+                  decoding="async"
+                />
               </Link>
+              {dairyName ? (
+                <p className="mt-1.5 font-display text-sm font-semibold text-dairy leading-tight">
+                  {dairyName}
+                </p>
+              ) : null}
             </div>
             <div
               className="shrink-0 flex rounded-lg border border-slate-200 bg-white p-0.5 gap-0.5"
