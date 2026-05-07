@@ -396,7 +396,7 @@ chokidar@^3.6.0:
   optionalDependencies:
     fsevents "~2.3.2"
 
-"client@file:D:\\Milk-Collector\\client":
+"client@file:C:\\Users\\LENOVO\\OneDrive\\Desktop\\Milk-Collector\\client":
   resolved "file:client"
   dependencies:
     react "^19.0.0"
